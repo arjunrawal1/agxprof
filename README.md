@@ -179,9 +179,26 @@ $ agxprof diff gemm_naive.json gemm_tiled.json --markdown --fail-on-regression -
 
 ## Installation
 
-### Build from Source (SwiftPM)
-
 Requires macOS 14.0+ on Apple Silicon and Xcode Command Line Tools (`xcrun metal`).
+
+### Homebrew (Recommended)
+
+```bash
+brew install arjunrawal1/tap/agxprof
+```
+
+### Prebuilt Binary (GitHub Releases)
+
+Download the `arm64-apple-macosx` release tarball directly (avoids browser Gatekeeper quarantine):
+
+```bash
+curl -fsSL https://github.com/arjunrawal1/agxprof/releases/download/v0.1.0/agxprof-0.1.0-arm64-apple-macosx.tar.gz \
+  | tar -xz -C /tmp && install -m 755 /tmp/agxprof-0.1.0-arm64-apple-macosx/agxprof /usr/local/bin/agxprof
+```
+
+Release archives and `.sha256` checksums are published on [GitHub Releases](https://github.com/arjunrawal1/agxprof/releases).
+
+### Build from Source (SwiftPM)
 
 ```bash
 git clone https://github.com/arjunrawal1/agxprof.git
@@ -189,14 +206,6 @@ cd agxprof
 swift build -c release
 cp .build/release/agxprof /usr/local/bin/agxprof
 ```
-
-### Homebrew (Formula Included)
-
-```bash
-brew install --build-from-source Formula/agxprof.rb
-```
-
-Prebuilt `arm64-apple-macosx` release tarballs + SHA-256 checksums are published on [GitHub Releases](https://github.com/arjunrawal1/agxprof/releases).
 
 ---
 
