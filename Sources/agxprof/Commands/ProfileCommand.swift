@@ -8,8 +8,8 @@ struct ProfileCommand: ParsableCommand {
         abstract: "Profile a Metal compute kernel with hardware timestamps, threadgroup sweeps, roofline classification, and ASCII/SVG plots."
     )
 
-    @Argument(help: "Path to a .metal source file or .metallib archive.")
-    var input: String
+    @Argument(help: "Path to a .metal source file or .metallib archive (optional when --workload JSON specifies \"input\").")
+    var input: String?
 
     @Option(name: .long, help: "Kernel function name to profile.")
     var fn: String?
@@ -85,6 +85,12 @@ struct ProfileCommand: ParsableCommand {
             specFile = try JSONDecoder().decode(WorkloadSpecFile.self, from: data)
         }
 
+        let resolvedInput = try WorkloadSpecFile.resolveInputPath(
+            cliInput: input,
+            workloadSpec: specFile,
+            workloadPath: workload
+        )
+
         guard let kernelName = fn ?? specFile?.fn else {
             throw AgxError.invalidConfiguration("Missing kernel function name. Pass --fn <name> or specify \"fn\" in --workload.")
         }
@@ -150,7 +156,7 @@ struct ProfileCommand: ParsableCommand {
         }
 
         let request = ProfileRequest(
-            inputPath: input,
+            inputPath: resolvedInput,
             functionName: kernelName,
             dispatchMode: mode,
             dimensions: dims,

@@ -20,6 +20,61 @@ final class ExampleKernelsTests: XCTestCase {
         XCTAssertEqual(spec.spec.byteLength, 8)
     }
 
+    func testBfloatDataTypeFormattingAndReflection() throws {
+        XCTAssertEqual(MetalRunner.describeDataType(.bfloat), "bfloat")
+        XCTAssertEqual(MetalRunner.describeDataType(.bfloat2), "bfloat2")
+        XCTAssertEqual(MetalRunner.describeDataType(.bfloat3), "bfloat3")
+        XCTAssertEqual(MetalRunner.describeDataType(.bfloat4), "bfloat4")
+
+        guard MTLCreateSystemDefaultDevice() != nil else {
+            throw XCTSkip("No Metal GPU available in this environment.")
+        }
+
+        let bfSource = """
+        #include <metal_stdlib>
+        using namespace metal;
+        kernel void bf16_add(
+            device const bfloat4* a [[buffer(0)]],
+            device bfloat4* out [[buffer(1)]],
+            constant bfloat4& scale [[buffer(2)]],
+            constant bfloat4& bias [[buffer(3)]],
+            uint tid [[thread_position_in_grid]]
+        ) {
+            out[tid] = a[tid] * scale + bias;
+        }
+        """
+        let refl = try MetalRunner.inspectPipeline(source: bfSource, functionName: "bf16_add")
+        XCTAssertEqual(refl.bufferBindings.count, 4)
+        XCTAssertEqual(refl.bufferBindings[0].dataType, "bfloat4")
+        XCTAssertEqual(refl.bufferBindings[1].dataType, "bfloat4")
+        XCTAssertEqual(refl.bufferBindings[2].dataType, "bfloat4")
+    }
+
+    func testWorkloadOnlyInputResolutionForAllExamples() throws {
+        let workloadsDir = examplesDir.appendingPathComponent("workloads", isDirectory: true)
+        let names = ["vector_add", "rmsnorm", "gemm_naive", "gemm_tiled", "gemm_simdgroup", "flash_attn_mini", "register_spill"]
+        for name in names {
+            let wlPath = workloadsDir.appendingPathComponent("\(name).json").path
+            let data = try Data(contentsOf: URL(fileURLWithPath: wlPath))
+            let spec = try JSONDecoder().decode(WorkloadSpecFile.self, from: data)
+            let resolved = try WorkloadSpecFile.resolveInputPath(
+                cliInput: nil,
+                workloadSpec: spec,
+                workloadPath: wlPath
+            )
+            XCTAssertTrue(FileManager.default.fileExists(atPath: resolved), "Resolved input missing for \(name): \(resolved)")
+            XCTAssertTrue(resolved.hasSuffix("\(name).metal"))
+        }
+
+        // Verify explicit CLI input overrides workload input
+        let explicit = try WorkloadSpecFile.resolveInputPath(
+            cliInput: "/tmp/custom.metal",
+            workloadSpec: nil,
+            workloadPath: nil
+        )
+        XCTAssertEqual(explicit, "/tmp/custom.metal")
+    }
+
     func testInspectAllExampleKernelsAIR() throws {
         let expected: [(file: String, fn: String, expectSpills: Bool, expectMMA: Bool)] = [
             ("vector_add.metal", "vector_add_f32", false, false),

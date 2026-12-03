@@ -54,8 +54,8 @@ public enum BufferDataSpec: Codable, Sendable, Equatable {
         case "f32x2", "float2", "i32x2", "u32x2": return 8
         case "f32x4", "float4", "i32x4", "u32x4": return 16
         case "f16", "half", "bf16", "bfloat", "i16", "short", "u16", "ushort": return 2
-        case "f16x2", "half2": return 4
-        case "f16x4", "half4": return 8
+        case "f16x2", "half2", "bf16x2", "bfloat2": return 4
+        case "f16x4", "half4", "bf16x4", "bfloat4": return 8
         case "f64", "double", "i64", "long", "u64", "ulong": return 8
         case "i8", "char", "u8", "uchar": return 1
         default: return 4
@@ -281,6 +281,7 @@ public struct Dimensions3D: Codable, Sendable, Equatable {
 }
 
 public struct WorkloadSpecFile: Codable, Sendable {
+    public let input: String?
     public let fn: String?
     public let threads: String?
     public let grid: String?
@@ -293,6 +294,44 @@ public struct WorkloadSpecFile: Codable, Sendable {
     public let precision: String?
     public let warmup: Int?
     public let iters: Int?
+
+    /// Resolves the kernel input path from explicit CLI `<input>` or workload JSON's `input` field.
+    /// Relative paths inside a workload JSON are resolved against the workload file's directory first,
+    /// then against the current working directory.
+    public static func resolveInputPath(
+        cliInput: String?,
+        workloadSpec: WorkloadSpecFile?,
+        workloadPath: String?
+    ) throws -> String {
+        if let cli = cliInput, !cli.isEmpty {
+            return cli
+        }
+        guard let specInput = workloadSpec?.input, !specInput.isEmpty else {
+            throw AgxError.invalidConfiguration(
+                "Missing input kernel path. Pass <input> (.metal / .metallib) or specify \"input\" inside --workload JSON."
+            )
+        }
+        if specInput.hasPrefix("/") {
+            return specInput
+        }
+        if let wlPath = workloadPath {
+            let wlDir = URL(fileURLWithPath: wlPath).deletingLastPathComponent()
+            let relToWorkload = wlDir.appendingPathComponent(specInput).standardizedFileURL.path
+            if FileManager.default.fileExists(atPath: relToWorkload) {
+                return relToWorkload
+            }
+        }
+        if FileManager.default.fileExists(atPath: specInput) {
+            return specInput
+        }
+        if let wlPath = workloadPath {
+            return URL(fileURLWithPath: wlPath)
+                .deletingLastPathComponent()
+                .appendingPathComponent(specInput)
+                .standardizedFileURL.path
+        }
+        return specInput
+    }
 }
 
 public enum BufferSynthesizer {

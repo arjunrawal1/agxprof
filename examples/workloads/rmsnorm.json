@@ -1,4 +1,5 @@
 {
+  "input": "../rmsnorm.metal",
   "fn": "rmsnorm_f32",
   "grid": "4096",
   "tg": "256",

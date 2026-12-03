@@ -1,4 +1,5 @@
 {
+  "input": "../gemm_tiled.metal",
   "fn": "gemm_tiled_f32",
   "grid": "16,16",
   "tg": "16,16",

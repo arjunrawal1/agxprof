@@ -1,4 +1,5 @@
 {
+  "input": "../gemm_simdgroup.metal",
   "fn": "gemm_simdgroup_f16",
   "grid": "64,64",
   "tg": "128",

@@ -1,4 +1,5 @@
 {
+  "input": "../flash_attn_mini.metal",
   "fn": "flash_attn_fwd_f32",
   "grid": "256,32",
   "tg": "128",

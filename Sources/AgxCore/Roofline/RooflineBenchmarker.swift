@@ -118,31 +118,37 @@ public enum RooflineBenchmarker {
         }
     }
 
-    // 6. Threadgroup Memory Bandwidth (conflict-free stride-1 vs strided bank-conflict)
+    // 6. Threadgroup Memory Bandwidth (32-bit float tile: stride-1 conflict-free vs stride-32 32-way bank conflict)
+    // Uses 4096 floats (16 KB): each of 4 simdgroups owns a 1024-float slice so stride=32 hits 32 DISTINCT
+    // addresses in the same 32-bit bank (preventing hardware broadcast), while stride=1 hits 32 distinct banks.
     kernel void bench_tg_bw(
-        device float4* sink [[buffer(0)]],
+        device float* sink [[buffer(0)]],
         constant uint& iters [[buffer(1)]],
         constant uint& bankStride [[buffer(2)]],
         uint tid [[thread_position_in_grid]],
         uint lid [[thread_position_in_threadgroup]],
-        uint lane [[thread_index_in_simdgroup]]
+        uint lane [[thread_index_in_simdgroup]],
+        uint sgIdx [[simdgroup_index_in_threadgroup]]
     ) {
-        threadgroup float4 tile[256];
-        tile[lid] = float4(1.0f + float(lid) * 0.001f);
+        threadgroup float tile[4096];
+        for (uint k = lid; k < 4096u; k += 128u) {
+            tile[k] = 1.0f + float(k & 63u) * 0.001f;
+        }
         threadgroup_barrier(mem_flags::mem_threadgroup);
 
-        float4 acc = float4(0.0f);
-        uint base = (lid * bankStride) & 255u;
+        float acc = 0.0f;
+        uint base = sgIdx * 1024u + lane * bankStride;
         for (uint i = 0; i < iters; ++i) {
-            uint i0 = (base + i) & 255u;
-            uint i1 = (base + i + 1u) & 255u;
-            uint i2 = (base + i + 2u) & 255u;
-            uint i3 = (base + i + 3u) & 255u;
-            acc += tile[i0] + tile[i1] + tile[i2] + tile[i3];
+            uint step = i * 4u;
+            uint i0 = (base + step) & 4095u;
+            uint i1 = (base + step + 1u) & 4095u;
+            uint i2 = (base + step + 2u) & 4095u;
+            uint i3 = (base + step + 3u) & 4095u;
+            acc += (tile[i0] + tile[i1]) + (tile[i2] + tile[i3]);
         }
-        float4 sgSum = simd_sum(acc);
+        float sgSum = simd_sum(acc);
         uint sgId = tid >> 5u;
-        if (lane == 0u && (sgId < 1024u || sgSum.x == -123456.0f)) {
+        if (lane == 0u && (sgId < 1024u || sgSum == -123456.0f)) {
             sink[sgId & 1023u] = sgSum;
         }
     }
@@ -302,6 +308,8 @@ public enum RooflineBenchmarker {
     #include <metal_stdlib>
     using namespace metal;
 
+    // 8 independent bfloat4 accumulators, manually unrolled 8x = 512 FLOPs/iter/thread.
+    // Uses `a * s + b` because metal_math does not provide an `fma(bfloat4, bfloat4, bfloat4)` overload.
     kernel void bench_fma_bf16(
         device bfloat4* out [[buffer(0)]],
         constant bfloat4& scale [[buffer(1)]],
@@ -309,29 +317,41 @@ public enum RooflineBenchmarker {
         constant uint& iters [[buffer(3)]],
         uint tid [[thread_position_in_grid]]
     ) {
-        bfloat4 a0 = bfloat4(bfloat(1.0f));
-        bfloat4 a1 = bfloat4(bfloat(1.05f));
-        bfloat4 a2 = bfloat4(bfloat(1.10f));
-        bfloat4 a3 = bfloat4(bfloat(1.15f));
-        bfloat4 a4 = bfloat4(bfloat(1.20f));
-        bfloat4 a5 = bfloat4(bfloat(1.25f));
-        bfloat4 a6 = bfloat4(bfloat(1.30f));
-        bfloat4 a7 = bfloat4(bfloat(1.35f));
+        bfloat4 a0 = bfloat4(bfloat(1.0f)) + bfloat4(bfloat(float(tid & 7u) * 0.01f));
+        bfloat4 a1 = a0 + bfloat4(bfloat(0.05f));
+        bfloat4 a2 = a0 + bfloat4(bfloat(0.10f));
+        bfloat4 a3 = a0 + bfloat4(bfloat(0.15f));
+        bfloat4 a4 = a0 + bfloat4(bfloat(0.20f));
+        bfloat4 a5 = a0 + bfloat4(bfloat(0.25f));
+        bfloat4 a6 = a0 + bfloat4(bfloat(0.30f));
+        bfloat4 a7 = a0 + bfloat4(bfloat(0.35f));
         bfloat4 s = scale;
         bfloat4 b = bias;
 
         for (uint i = 0; i < iters; ++i) {
-            #pragma unroll
-            for (int u = 0; u < 8; ++u) {
-                a0 = fma(a0, s, b);
-                a1 = fma(a1, s, b);
-                a2 = fma(a2, s, b);
-                a3 = fma(a3, s, b);
-                a4 = fma(a4, s, b);
-                a5 = fma(a5, s, b);
-                a6 = fma(a6, s, b);
-                a7 = fma(a7, s, b);
-            }
+            a0 = a0 * s + b; a1 = a1 * s + b; a2 = a2 * s + b; a3 = a3 * s + b;
+            a4 = a4 * s + b; a5 = a5 * s + b; a6 = a6 * s + b; a7 = a7 * s + b;
+
+            a0 = a0 * s + b; a1 = a1 * s + b; a2 = a2 * s + b; a3 = a3 * s + b;
+            a4 = a4 * s + b; a5 = a5 * s + b; a6 = a6 * s + b; a7 = a7 * s + b;
+
+            a0 = a0 * s + b; a1 = a1 * s + b; a2 = a2 * s + b; a3 = a3 * s + b;
+            a4 = a4 * s + b; a5 = a5 * s + b; a6 = a6 * s + b; a7 = a7 * s + b;
+
+            a0 = a0 * s + b; a1 = a1 * s + b; a2 = a2 * s + b; a3 = a3 * s + b;
+            a4 = a4 * s + b; a5 = a5 * s + b; a6 = a6 * s + b; a7 = a7 * s + b;
+
+            a0 = a0 * s + b; a1 = a1 * s + b; a2 = a2 * s + b; a3 = a3 * s + b;
+            a4 = a4 * s + b; a5 = a5 * s + b; a6 = a6 * s + b; a7 = a7 * s + b;
+
+            a0 = a0 * s + b; a1 = a1 * s + b; a2 = a2 * s + b; a3 = a3 * s + b;
+            a4 = a4 * s + b; a5 = a5 * s + b; a6 = a6 * s + b; a7 = a7 * s + b;
+
+            a0 = a0 * s + b; a1 = a1 * s + b; a2 = a2 * s + b; a3 = a3 * s + b;
+            a4 = a4 * s + b; a5 = a5 * s + b; a6 = a6 * s + b; a7 = a7 * s + b;
+
+            a0 = a0 * s + b; a1 = a1 * s + b; a2 = a2 * s + b; a3 = a3 * s + b;
+            a4 = a4 * s + b; a5 = a5 * s + b; a6 = a6 * s + b; a7 = a7 * s + b;
         }
         out[tid] = (a0 + a1) + (a2 + a3) + (a4 + a5) + (a6 + a7);
     }
@@ -497,14 +517,14 @@ public enum RooflineBenchmarker {
         verifyNonZeroFloatChecksum(sinkBuf, count: 64)
         let slcGBs = (Double(slcBytes) * Double(slcPasses) / slcSec) / 1e9
 
-        // 6. Threadgroup Memory Bandwidth (conflict-free vs bank-conflict strided)
+        // 6. Threadgroup Memory Bandwidth (32-bit float tile: conflict-free stride-1 vs 32-way bank-conflict stride-32)
         progress?("Measuring threadgroup memory bandwidth...")
         let tgTotalThreads = cores * 4096
-        var tgIters: UInt32 = 256
+        var tgIters: UInt32 = 1024
         var stride1: UInt32 = 1
         var strideConflict: UInt32 = 32
-        // Each iter performs 4 float4 (64B) threadgroup reads per thread
-        let tgTotalBytes = Double(tgTotalThreads) * Double(tgIters) * 64.0
+        // Each iter performs 4 float (16 B) threadgroup reads per thread
+        let tgTotalBytes = Double(tgTotalThreads) * Double(tgIters) * 16.0
         let tgCleanSec = try timeKernel(
             queue: queue,
             timer: timer,
@@ -515,8 +535,9 @@ public enum RooflineBenchmarker {
             enc.setBuffer(sinkBuf, offset: 0, index: 0)
             enc.setBytes(&tgIters, length: 4, index: 1)
             enc.setBytes(&stride1, length: 4, index: 2)
-            enc.dispatchThreads(MTLSize(width: tgTotalThreads, height: 1, depth: 1), threadsPerThreadgroup: MTLSize(width: 256, height: 1, depth: 1))
+            enc.dispatchThreads(MTLSize(width: tgTotalThreads, height: 1, depth: 1), threadsPerThreadgroup: MTLSize(width: 128, height: 1, depth: 1))
         }
+        verifyNonZeroFloatChecksum(sinkBuf, count: 64)
         let tgConflictSec = try timeKernel(
             queue: queue,
             timer: timer,
@@ -527,8 +548,9 @@ public enum RooflineBenchmarker {
             enc.setBuffer(sinkBuf, offset: 0, index: 0)
             enc.setBytes(&tgIters, length: 4, index: 1)
             enc.setBytes(&strideConflict, length: 4, index: 2)
-            enc.dispatchThreads(MTLSize(width: tgTotalThreads, height: 1, depth: 1), threadsPerThreadgroup: MTLSize(width: 256, height: 1, depth: 1))
+            enc.dispatchThreads(MTLSize(width: tgTotalThreads, height: 1, depth: 1), threadsPerThreadgroup: MTLSize(width: 128, height: 1, depth: 1))
         }
+        verifyNonZeroFloatChecksum(sinkBuf, count: 64)
         let tgCleanGBs = (tgTotalBytes / tgCleanSec) / 1e9
         let tgConflictGBs = (tgTotalBytes / tgConflictSec) / 1e9
 
@@ -589,16 +611,21 @@ public enum RooflineBenchmarker {
         var bf16TFLOPs: Double?
         if nativeBF16 {
             progress?("Measuring native BF16 FMA compute ceiling...")
-            if let bfLib = try? dev.makeLibrary(source: bf16MicrobenchmarkMSL, options: nil),
-               let bfFn = bfLib.makeFunction(name: "bench_fma_bf16"),
-               let bfPSO = try? dev.makeComputePipelineState(function: bfFn),
-               let bfOut = dev.makeBuffer(length: computeThreads * 8, options: .storageModeShared) {
+            do {
+                let bfLib = try dev.makeLibrary(source: bf16MicrobenchmarkMSL, options: nil)
+                guard let bfFn = bfLib.makeFunction(name: "bench_fma_bf16") else {
+                    throw AgxError.functionNotFound("bench_fma_bf16")
+                }
+                let bfPSO = try dev.makeComputePipelineState(function: bfFn)
+                guard let bfOut = dev.makeBuffer(length: computeThreads * 8, options: .storageModeShared) else {
+                    throw AgxError.invalidConfiguration("Failed to allocate BF16 output buffer.")
+                }
                 var bfIters: UInt32 = 2048
                 // BF16 encoding of 0.99609375 (0x3F7F) and 0.00390625 (0x3B80)
                 var bfScale: (UInt16, UInt16, UInt16, UInt16) = (0x3F7F, 0x3F7F, 0x3F7F, 0x3F7F)
                 var bfBias: (UInt16, UInt16, UInt16, UInt16) = (0x3B80, 0x3B80, 0x3B80, 0x3B80)
                 let bfTotalFLOPs = Double(computeThreads) * Double(bfIters) * 512.0
-                let bfSec = try? timeKernel(
+                let bfSec = try timeKernel(
                     queue: queue,
                     timer: timer,
                     warmup: config.warmupRuns,
@@ -612,9 +639,9 @@ public enum RooflineBenchmarker {
                         enc.dispatchThreads(MTLSize(width: computeThreads, height: 1, depth: 1), threadsPerThreadgroup: MTLSize(width: 256, height: 1, depth: 1))
                     }
                 )
-                if let bfSec {
-                    bf16TFLOPs = (bfTotalFLOPs / bfSec) / 1e12
-                }
+                bf16TFLOPs = (bfTotalFLOPs / bfSec) / 1e12
+            } catch {
+                progress?("Warning: BF16 benchmark failed on Apple9+ GPU: \(error.localizedDescription)")
             }
         }
 

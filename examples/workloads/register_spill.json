@@ -1,4 +1,5 @@
 {
+  "input": "../register_spill.metal",
   "fn": "register_spill_f32",
   "threads": "1048576",
   "tg": "256",

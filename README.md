@@ -194,13 +194,15 @@ agxprof inspect <file.metal|file.air|file.metallib|file.ll> \
 
 ### `agxprof profile`
 ```bash
-agxprof profile <file.metal|file.metallib> [--fn <kernel>] [--workload spec.json] \
+agxprof profile [<file.metal|file.metallib>] [--fn <kernel>] [--workload spec.json] \
                 [--threads W[,H[,D]] | --grid W[,H[,D]]] [--tg W[,H[,D]]] \
                 [--buffer '<idx>:<spec>']... [--tg-mem '<idx>:<bytes>']... \
                 [--init zeros|ones|random|arange] [--warmup 10] [--iters 50] \
                 [--sweep-tg] [--bytes N] [--flops N] [--precision fp32|fp16|bf16|mma_fp16|mma_fp32] \
                 [--svg plot.svg] [-o report.json] [--json]
 ```
+
+`<file.metal|file.metallib>` is optional when `--workload` JSON defines `"input"` (e.g. `agxprof profile --workload examples/workloads/gemm_simdgroup.json`).
 
 Buffer `--buffer` syntax (quote in `zsh`/`bash` to prevent bracket globbing):
 - Typed arrays: `'0:f32[1048576]'`, `'1:f16[2048,2048]'`, `'2:f32x4[16777216]'`, `'3:i32[4096]'`
@@ -213,6 +215,7 @@ Buffer `--buffer` syntax (quote in `zsh`/`bash` to prevent bracket globbing):
 
 ```json
 {
+  "input": "../gemm_simdgroup.metal",
   "fn": "gemm_simdgroup_f16",
   "grid": "64,64",
   "tg": "128",

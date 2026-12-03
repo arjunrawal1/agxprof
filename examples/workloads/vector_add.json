@@ -1,4 +1,5 @@
 {
+  "input": "../vector_add.metal",
   "fn": "vector_add_f32",
   "threads": "16777216",
   "tg": "256",

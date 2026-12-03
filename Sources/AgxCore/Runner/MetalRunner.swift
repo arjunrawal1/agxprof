@@ -907,7 +907,7 @@ public enum MetalRunner {
         }
     }
 
-    private static func describeDataType(_ type: MTLDataType) -> String {
+    public static func describeDataType(_ type: MTLDataType) -> String {
         switch type {
         case .struct: return "struct"
         case .array: return "array"
@@ -920,8 +920,17 @@ public enum MetalRunner {
         case .half3: return "half3"
         case .half4: return "half4"
         case .bfloat: return "bfloat"
+        case .bfloat2: return "bfloat2"
+        case .bfloat3: return "bfloat3"
+        case .bfloat4: return "bfloat4"
         case .int: return "int"
+        case .int2: return "int2"
+        case .int3: return "int3"
+        case .int4: return "int4"
         case .uint: return "uint"
+        case .uint2: return "uint2"
+        case .uint3: return "uint3"
+        case .uint4: return "uint4"
         case .short: return "short"
         case .ushort: return "ushort"
         case .char: return "char"

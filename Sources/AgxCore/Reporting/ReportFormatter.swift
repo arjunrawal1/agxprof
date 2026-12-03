@@ -64,10 +64,13 @@ public enum ReportFormatter {
         } else {
             tgLine = "  Threadgroup Memory:       unavailable"
         }
-        let bf16Line: String = if ceilings.bf16Supported, let bf16 = ceilings.bf16TFLOPs {
-            String(format: "  BF16 FMA:                 %7.2f TFLOP/s  (ridge: %.1f FLOP/B)", bf16, ceilings.ridgePoint(for: .bf16))
+        let bf16Line: String
+        if let bf16 = ceilings.bf16TFLOPs {
+            bf16Line = String(format: "  BF16 FMA:                 %7.2f TFLOP/s  (ridge: %.1f FLOP/B)", bf16, ceilings.ridgePoint(for: .bf16))
+        } else if ceilings.bf16Supported {
+            bf16Line = "  BF16 FMA:                 unavailable (benchmark failed on Apple9+ GPU)"
         } else {
-            "  BF16 FMA:                 unavailable (requires Apple9 / M3+ native BF16 ALU)"
+            bf16Line = "  BF16 FMA:                 unavailable (requires Apple9 / M3+ native BF16 ALU)"
         }
         let mma16Line = ceilings.mmaFP16TFLOPs.map {
             String(format: "  simdgroup_matrix FP16:    %7.2f TFLOP/s  (ridge: %.1f FLOP/B)", $0, ceilings.ridgePoint(for: .simdgroupMatrixFP16))
