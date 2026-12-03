@@ -1,7 +1,7 @@
 import Foundation
 
 public enum AgxCore {
-    public static let version = "0.1.0-dev"
+    public static let version = "0.1.0"
 }
 
 public enum AgxError: Error, LocalizedError, Sendable {

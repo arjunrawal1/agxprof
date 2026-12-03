@@ -22,8 +22,8 @@ jobs:
 
       - name: Package release archive and checksum
         run: |
-          VERSION="${GITHUB_REF_NAME}"
-          DIST="agxprof-${VERSION}-macos-arm64"
+          VERSION="${GITHUB_REF_NAME#v}"
+          DIST="agxprof-${VERSION}-arm64-apple-macosx"
           mkdir -p "dist/${DIST}"
           cp .build/arm64-apple-macosx/release/agxprof "dist/${DIST}/agxprof"
           cp LICENSE README.md "dist/${DIST}/"

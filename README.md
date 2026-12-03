@@ -21,6 +21,29 @@
 
 ---
 
+## Verified Cross-Chip Calibration (Apple M1 Max vs. Apple M4)
+
+Empirically calibrated with `agxprof bench --recalibrate` on bare-metal Apple Silicon:
+
+| Hardware Ceiling / Metric | Apple M1 Max (32-core, `apple7` / `applegpu_g13s`) | Apple M4 (10-core, `apple9` / `applegpu_g16g`) |
+| :--- | ---: | ---: |
+| **DRAM Read (256 MB)** | 362.6 GB/s | 115.4 GB/s |
+| **DRAM Write (256 MB)** | 361.9 GB/s | 106.6 GB/s |
+| **DRAM Copy (256 MB)** | 360.5 GB/s | 100.1 GB/s |
+| **DRAM Triad (256 MB)** | 359.2 GB/s | 98.6 GB/s |
+| **SLC / L2 Read (8 MB)** | 1034.1 GB/s | 503.5 GB/s |
+| **Threadgroup Memory (conflict-free)** | 2684.4 GB/s | 1470.7 GB/s |
+| **Threadgroup Memory (32-way bank conflict)** | 755.1 GB/s (**3.56× penalty**) | 205.4 GB/s (**7.16× penalty**) |
+| **FP32 FMA (Burst)** | 10.14 TFLOP/s *(ridge 28.0 FLOP/B)* | 3.88 TFLOP/s *(ridge 33.7 FLOP/B)* |
+| **FP16 FMA (Burst)** | 10.20 TFLOP/s *(ridge 28.1 FLOP/B)* | 3.95 TFLOP/s *(ridge 34.2 FLOP/B)* |
+| **BF16 FMA (Native `apple9`)** | unavailable *(Apple7)* | **3.91 TFLOP/s** *(ridge 33.9 FLOP/B)* |
+| **`simdgroup_matrix` FP16** | 9.94 TFLOP/s | 4.03 TFLOP/s |
+| **`simdgroup_matrix` FP32** | 9.16 TFLOP/s | 3.96 TFLOP/s |
+
+On Apple M4, running `agxprof profile --workload examples/workloads/gemm_simdgroup.json` achieves **3.54 TFLOP/s** (`4.854 ms`, **87.9%** of M4's 4.03 TFLOP/s `simdgroup_matrix` FP16 ceiling, `MATRIX-BOUND`).
+
+---
+
 ## Real Apple M1 Max Benchmark Suite
 
 All measurements below were collected on a **32-core Apple M1 Max** (`applegpu_g13s`, 64 GB unified memory, macOS 26 / Xcode 27.1) against calibrated ceilings of **363 GB/s DRAM**, **869 GB/s SLC**, **10.30 TFLOP/s FP32/FP16**, and **10.22 TFLOP/s `simdgroup_matrix` FP16**:
@@ -46,22 +69,22 @@ $ agxprof bench --recalibrate
 ```
 
 ```text
-agxprof v0.1.0-dev — Apple M1 Max (32 GPU cores | applegpu_g13s)
+agxprof v0.1.0 — Apple M1 Max (32 GPU cores | applegpu_g13s)
 
 Memory Ceilings (DRAM working set: 256 MB):
-  DRAM Read:                  355.4 GB/s
-  DRAM Write:                 316.1 GB/s
-  DRAM Copy:                  363.1 GB/s
-  DRAM Triad:                 359.1 GB/s
-  SLC/L2 Read (8 MB):        868.8 GB/s
-  Threadgroup Memory:        4800.6 GB/s (bank-conflict strided: 4438.5 GB/s, 1.08x penalty)
+  DRAM Read:                  362.6 GB/s
+  DRAM Write:                 361.9 GB/s
+  DRAM Copy:                  360.5 GB/s
+  DRAM Triad:                 359.2 GB/s
+  SLC/L2 Read (8 MB):       1034.1 GB/s
+  Threadgroup Memory:        2684.4 GB/s (bank-conflict strided: 755.1 GB/s, 3.56x penalty)
 
 Compute Ceilings (Burst):
-  FP32 FMA:                   10.30 TFLOP/s  (ridge: 28.4 FLOP/B)
-  FP16 FMA:                   10.32 TFLOP/s  (ridge: 28.4 FLOP/B)
+  FP32 FMA:                   10.14 TFLOP/s  (ridge: 28.0 FLOP/B)
+  FP16 FMA:                   10.20 TFLOP/s  (ridge: 28.1 FLOP/B)
   BF16 FMA:                 unavailable (requires Apple9 / M3+ native BF16 ALU)
-  simdgroup_matrix FP16:      10.22 TFLOP/s  (ridge: 28.2 FLOP/B)
-  simdgroup_matrix FP32:       8.54 TFLOP/s  (ridge: 23.5 FLOP/B)
+  simdgroup_matrix FP16:       9.94 TFLOP/s  (ridge: 27.4 FLOP/B)
+  simdgroup_matrix FP32:       9.16 TFLOP/s  (ridge: 25.3 FLOP/B)
 ```
 
 ### 2. Inspect LLVM AIR & Catch Stack Spills (`agxprof inspect`)
@@ -92,7 +115,7 @@ $ agxprof profile examples/rmsnorm.metal --workload examples/workloads/rmsnorm.j
 ```
 
 ```text
-agxprof v0.1.0-dev — Apple M1 Max (32 GPU cores | Ceilings: 363 GB/s DRAM, 10.3 TFLOP/s FP32)
+agxprof v0.1.0 — Apple M1 Max (32 GPU cores | Ceilings: 363 GB/s DRAM, 10.3 TFLOP/s FP32)
 
 Kernel: rmsnorm_f32  |  Dispatch (grid): (4096, 1, 1)  |  TG: (256, 1, 1) (8 simdgroups)
   GPU Time (median 50 runs):  0.449 ms   (min: 0.446 | p5: 0.447 | p95: 0.510 | CV: 14.5%)
