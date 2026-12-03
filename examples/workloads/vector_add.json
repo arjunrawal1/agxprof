@@ -1,0 +1,16 @@
+{
+  "fn": "vector_add_f32",
+  "threads": "16777216",
+  "tg": "256",
+  "buffers": [
+    "0:f32x4[16777216]",
+    "1:f32x4[16777216]",
+    "2:f32x4[16777216]"
+  ],
+  "initMode": "random",
+  "bytes": 805306368,
+  "flops": 67108864,
+  "precision": "fp32",
+  "warmup": 10,
+  "iters": 50
+}

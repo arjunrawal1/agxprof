@@ -1,0 +1,16 @@
+{
+  "fn": "register_spill_f32",
+  "threads": "1048576",
+  "tg": "256",
+  "buffers": [
+    "0:f32[1048576]",
+    "1:f32[1048576]",
+    "2:u32=1048575"
+  ],
+  "initMode": "random",
+  "bytes": 8388608,
+  "flops": 134217728,
+  "precision": "fp32",
+  "warmup": 10,
+  "iters": 40
+}

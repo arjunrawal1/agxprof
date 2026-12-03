@@ -403,10 +403,14 @@ public enum RooflineModel {
                 assessment.computeUtilizationPercent, assessment.precision.displayName
             ))
         case .occupancyLimited:
-            hints.append(String(
-                format: "Kernel is OCCUPANCY-LIMITED (%.0f%% theoretical occupancy, limited by %@). Reduce live registers or threadgroup tile size to fit more resident simdgroups per GPU core.",
-                occupancy.theoreticalOccupancyPercent, occupancy.limitingFactor
-            ))
+            if let air = air, air.memory.hasSpillRisk {
+                hints.append("Kernel is OCCUPANCY-LIMITED due to thread-private register/stack spills in LLVM AIR. Eliminate dynamic indexing into local arrays or move scratch state to threadgroup memory.")
+            } else {
+                hints.append(String(
+                    format: "Kernel is OCCUPANCY-LIMITED (%.0f%% theoretical occupancy, limited by %@). Reduce live registers or threadgroup tile size to fit more resident simdgroups per GPU core.",
+                    occupancy.theoreticalOccupancyPercent, occupancy.limitingFactor
+                ))
+            }
         case .launchOverheadBound:
             hints.append(String(
                 format: "Kernel is LAUNCH-OVERHEAD-BOUND (GPU time %.3f ms, CPU schedule overhead %.3f ms). Fuse small kernels into a single pass or batch work across larger grids.",

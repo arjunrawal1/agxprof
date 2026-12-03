@@ -1,0 +1,40 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release-macos-arm64:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build release binary (arm64-apple-macosx)
+        run: |
+          swift build -c release --arch arm64
+          .build/arm64-apple-macosx/release/agxprof --version
+
+      - name: Package release archive and checksum
+        run: |
+          VERSION="${GITHUB_REF_NAME}"
+          DIST="agxprof-${VERSION}-macos-arm64"
+          mkdir -p "dist/${DIST}"
+          cp .build/arm64-apple-macosx/release/agxprof "dist/${DIST}/agxprof"
+          cp LICENSE README.md "dist/${DIST}/"
+          tar -C dist -czf "dist/${DIST}.tar.gz" "${DIST}"
+          shasum -a 256 "dist/${DIST}.tar.gz" > "dist/${DIST}.tar.gz.sha256"
+          cat "dist/${DIST}.tar.gz.sha256"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/*.tar.gz
+            dist/*.tar.gz.sha256

@@ -1,0 +1,109 @@
+name: "agxprof Metal Kernel Profiler"
+description: "Profile Apple Silicon Metal compute kernels and gate GPU performance regressions in GitHub Actions."
+author: "Arjun Rawal"
+
+branding:
+  icon: "activity"
+  color: "blue"
+
+inputs:
+  kernel:
+    description: "Path to the .metal source file or .metallib archive to profile."
+    required: true
+  fn:
+    description: "Metal kernel function name (optional if specified in workload JSON)."
+    required: false
+    default: ""
+  workload:
+    description: "Path to an agxprof JSON workload specification file."
+    required: false
+    default: ""
+  baseline:
+    description: "Optional baseline profile JSON path to diff against."
+    required: false
+    default: ""
+  threshold:
+    description: "Regression threshold percentage for GPU median time."
+    required: false
+    default: "5.0"
+  fail-on-regression:
+    description: "Fail the workflow if a regression exceeds threshold."
+    required: false
+    default: "true"
+  extra-args:
+    description: "Additional CLI arguments forwarded to `agxprof profile`."
+    required: false
+    default: ""
+  output-json:
+    description: "Path to write the candidate profile JSON snapshot."
+    required: false
+    default: "agxprof-profile.json"
+  output-svg:
+    description: "Optional path to write the roofline SVG plot."
+    required: false
+    default: ""
+
+outputs:
+  profile-json:
+    description: "Path to the generated profile JSON snapshot."
+    value: ${{ inputs.output-json }}
+  diff-markdown:
+    description: "Markdown diff summary when baseline is provided."
+    value: ${{ steps.run.outputs.diff-markdown }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Build agxprof
+      shell: bash
+      run: |
+        if ! command -v agxprof >/dev/null 2>&1; then
+          swift build -c release --package-path "${{ github.action_path }}"
+          echo "${{ github.action_path }}/.build/release" >> "$GITHUB_PATH"
+        fi
+
+    - name: Run agxprof profile and diff
+      id: run
+      shell: bash
+      run: |
+        ARGS=("${{ inputs.kernel }}" "-o" "${{ inputs.output-json }}")
+        if [ -n "${{ inputs.fn }}" ]; then
+          ARGS+=("--fn" "${{ inputs.fn }}")
+        fi
+        if [ -n "${{ inputs.workload }}" ]; then
+          ARGS+=("--workload" "${{ inputs.workload }}")
+        fi
+        if [ -n "${{ inputs.output-svg }}" ]; then
+          ARGS+=("--svg" "${{ inputs.output-svg }}")
+        fi
+        if [ -n "${{ inputs.extra-args }}" ]; then
+          # shellcheck disable=SC2206
+          EXTRA=(${{ inputs.extra-args }})
+          ARGS+=("${EXTRA[@]}")
+        fi
+
+        agxprof profile "${ARGS[@]}"
+
+        if [ -n "${{ inputs.baseline }}" ]; then
+          DIFF_ARGS=("${{ inputs.baseline }}" "${{ inputs.output-json }}" "--threshold" "${{ inputs.threshold }}" "--markdown")
+          if [ "${{ inputs.fail-on-regression }}" = "true" ]; then
+            DIFF_ARGS+=("--fail-on-regression")
+          fi
+
+          set +e
+          MD=$(agxprof diff "${DIFF_ARGS[@]}")
+          STATUS=$?
+          set -e
+
+          echo "$MD"
+          {
+            echo "diff-markdown<<EOF"
+            echo "$MD"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            echo "$MD" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit $STATUS
+        fi

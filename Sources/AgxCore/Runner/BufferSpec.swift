@@ -16,6 +16,7 @@ public enum BufferDataSpec: Codable, Sendable, Equatable {
     case scalarU64([UInt64])
     case scalarF32([Float])
     case scalarF16([Float])
+    case packedStruct([UInt8])
 
     public var byteLength: Int {
         switch self {
@@ -33,6 +34,8 @@ public enum BufferDataSpec: Codable, Sendable, Equatable {
             return max(4, vals.count * 4)
         case .scalarF16(let vals):
             return max(2, vals.count * 2)
+        case .packedStruct(let bytes):
+            return max(4, bytes.count)
         }
     }
 
@@ -40,7 +43,7 @@ public enum BufferDataSpec: Codable, Sendable, Equatable {
         switch self {
         case .array, .rawBytes:
             return false
-        case .scalarU32, .scalarI32, .scalarU64, .scalarF32, .scalarF16:
+        case .scalarU32, .scalarI32, .scalarU64, .scalarF32, .scalarF16, .packedStruct:
             return true
         }
     }
@@ -151,8 +154,51 @@ public struct BufferBindingSpec: Codable, Sendable, Equatable {
                 return v
             }
             return BufferBindingSpec(index: idx, spec: .scalarF16(vals))
+        case "struct":
+            var bytes: [UInt8] = []
+            for tok in tokens {
+                let field = tok.split(separator: ":", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
+                guard field.count == 2 else {
+                    throw AgxError.invalidConfiguration("Invalid struct field '\(tok)' in '\(raw)'. Expected type:value (e.g. u32:4096,f32:1e-5).")
+                }
+                let fType = field[0].lowercased()
+                let fVal = field[1]
+                switch fType {
+                case "u32", "uint":
+                    guard let v = UInt32(fVal) else { throw AgxError.invalidConfiguration("Invalid u32 '\(fVal)' in '\(raw)'.") }
+                    alignBytes(&bytes, to: 4)
+                    withUnsafeBytes(of: v) { bytes.append(contentsOf: $0) }
+                case "i32", "int":
+                    guard let v = Int32(fVal) else { throw AgxError.invalidConfiguration("Invalid i32 '\(fVal)' in '\(raw)'.") }
+                    alignBytes(&bytes, to: 4)
+                    withUnsafeBytes(of: v) { bytes.append(contentsOf: $0) }
+                case "f32", "float":
+                    guard let v = Float(fVal) else { throw AgxError.invalidConfiguration("Invalid f32 '\(fVal)' in '\(raw)'.") }
+                    alignBytes(&bytes, to: 4)
+                    withUnsafeBytes(of: v) { bytes.append(contentsOf: $0) }
+                case "u64", "ulong":
+                    guard let v = UInt64(fVal) else { throw AgxError.invalidConfiguration("Invalid u64 '\(fVal)' in '\(raw)'.") }
+                    alignBytes(&bytes, to: 8)
+                    withUnsafeBytes(of: v) { bytes.append(contentsOf: $0) }
+                case "f16", "half":
+                    guard let v = Float(fVal) else { throw AgxError.invalidConfiguration("Invalid f16 '\(fVal)' in '\(raw)'.") }
+                    alignBytes(&bytes, to: 2)
+                    let h = Float16(v)
+                    withUnsafeBytes(of: h) { bytes.append(contentsOf: $0) }
+                default:
+                    throw AgxError.invalidConfiguration("Unsupported struct field type '\(fType)' in '\(raw)'.")
+                }
+            }
+            return BufferBindingSpec(index: idx, spec: .packedStruct(bytes))
         default:
             throw AgxError.invalidConfiguration("Unsupported scalar type '\(kind)' in '\(raw)'.")
+        }
+    }
+
+    private static func alignBytes(_ bytes: inout [UInt8], to alignment: Int) {
+        let rem = bytes.count % alignment
+        if rem != 0 {
+            bytes.append(contentsOf: repeatElement(UInt8(0), count: alignment - rem))
         }
     }
 
@@ -276,6 +322,12 @@ public enum BufferSynthesizer {
         case .scalarF16(let vals):
             let ptr = buf.contents().bindMemory(to: Float16.self, capacity: vals.count)
             for (i, v) in vals.enumerated() { ptr[i] = Float16(v) }
+        case .packedStruct(let bytes):
+            bytes.withUnsafeBytes { raw in
+                if let base = raw.baseAddress {
+                    memcpy(buf.contents(), base, bytes.count)
+                }
+            }
         case .array(let dtype, let count):
             fillArray(buf, dtype: dtype, count: count, mode: initMode)
         case .rawBytes:

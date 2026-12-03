@@ -1,0 +1,17 @@
+{
+  "fn": "rmsnorm_f32",
+  "grid": "4096",
+  "tg": "256",
+  "buffers": [
+    "0:f32[4096,4096]",
+    "1:f32[4096]",
+    "2:f32[4096,4096]",
+    "3:struct=u32:4096,f32:1e-5"
+  ],
+  "initMode": "random",
+  "bytes": 134234112,
+  "flops": 83886080,
+  "precision": "fp32",
+  "warmup": 10,
+  "iters": 50
+}

@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 560" width="920" height="560">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0b1120"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+  </defs>
+  <rect width="100%" height="100%" rx="12" fill="url(#bg)"/>
+  <text x="88.0" y="36" fill="#f8fafc" font-size="19" font-weight="700" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">agxprof Empirical Roofline — Apple M1 Max (32-core GPU)</text>
+  <text x="88.0" y="58" fill="#94a3b8" font-size="12" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">Measured Ceilings: 363 GB/s DRAM | 869 GB/s SLC | 10.3 TFLOP/s FP32/FP16/MMA | Ridge 28.4 FLOP/B</text>
+
+  <line x1="158.0" y1="82.0" x2="158.0" y2="464.0" stroke="#1e293b" stroke-width="1"/>
+  <text x="158.0" y="484.0" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">0.1</text>
+  <line x1="334.0" y1="82.0" x2="334.0" y2="464.0" stroke="#1e293b" stroke-width="1"/>
+  <text x="334.0" y="484.0" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">1</text>
+  <line x1="510.1" y1="82.0" x2="510.1" y2="464.0" stroke="#1e293b" stroke-width="1"/>
+  <text x="510.1" y="484.0" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">10</text>
+  <line x1="686.1" y1="82.0" x2="686.1" y2="464.0" stroke="#1e293b" stroke-width="1"/>
+  <text x="686.1" y="484.0" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">100</text>
+  <line x1="862.1" y1="82.0" x2="862.1" y2="464.0" stroke="#1e293b" stroke-width="1"/>
+  <text x="862.1" y="484.0" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">1000</text>
+  <line x1="88.0" y1="359.5" x2="876.0" y2="359.5" stroke="#1e293b" stroke-width="1"/>
+  <text x="78.0" y="363.5" text-anchor="end" fill="#94a3b8" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">0.1</text>
+  <line x1="88.0" y1="232.8" x2="876.0" y2="232.8" stroke="#1e293b" stroke-width="1"/>
+  <text x="78.0" y="236.8" text-anchor="end" fill="#94a3b8" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">1</text>
+  <line x1="88.0" y1="106.0" x2="876.0" y2="106.0" stroke="#1e293b" stroke-width="1"/>
+  <text x="78.0" y="110.0" text-anchor="end" fill="#94a3b8" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">10</text>
+  <rect x="88.0" y="82.0" width="788.0" height="382.0" fill="none" stroke="#334155" stroke-width="1.5"/>
+
+  <line x1="88.0" y1="417.7" x2="523.1" y2="104.3" stroke="#38bdf8" stroke-width="2" stroke-dasharray="6,5" opacity="0.8"/>
+  <text x="269.5" y="249.0" fill="#38bdf8" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">SLC 869 GB/s</text>
+
+  <polyline points="90.5,464.0 589.8,104.3 876.0,104.3" fill="none" stroke="#22d3ee" stroke-width="3" stroke-linejoin="round"/>
+  <line x1="589.8" y1="104.3" x2="589.8" y2="464.0" stroke="#475569" stroke-width="1" stroke-dasharray="3,4"/>
+  <circle cx="589.8" cy="104.3" r="4" fill="#22d3ee"/>
+  <text x="597.8" y="94.3" fill="#67e8f9" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">Ridge 28.4 FLOP/B</text>
+  <text x="870.0" y="94.3" text-anchor="end" fill="#22d3ee" font-size="11.5" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">FP32 / FP16 / MMA 10.3 TFLOP/s</text>
+  <text x="168.5" y="412.0" fill="#22d3ee" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">DRAM 363 GB/s</text>
+
+  <line x1="726.9" y1="254.3" x2="726.9" y2="192.2" stroke="#fbbf24" stroke-width="1.8" stroke-dasharray="4,4" opacity="0.85" marker-end="url(#arrow)"/>
+  <line x1="726.9" y1="192.2" x2="832.9" y2="139.3" stroke="#fbbf24" stroke-width="1.8" stroke-dasharray="4,4" opacity="0.85" marker-end="url(#arrow)"/>
+  <circle cx="144.1" cy="428.8" r="10" fill="#38bdf8" opacity="0.20"/>
+  <circle cx="144.1" cy="428.8" r="5.5" fill="#38bdf8" stroke="#0f172a" stroke-width="1.5"/>
+  <text x="156.1" y="418.8" text-anchor="start" fill="#f8fafc" font-size="11.5" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">vector_add_f32 (341 GB/s)</text>
+  <circle cx="298.1" cy="325.4" r="10" fill="#60a5fa" opacity="0.20"/>
+  <circle cx="298.1" cy="325.4" r="5.5" fill="#60a5fa" stroke="#0f172a" stroke-width="1.5"/>
+  <text x="310.1" y="315.4" text-anchor="start" fill="#f8fafc" font-size="11.5" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">rmsnorm_f32 (297 GB/s)</text>
+  <circle cx="546.0" cy="373.1" r="10" fill="#fb7185" opacity="0.20"/>
+  <circle cx="546.0" cy="373.1" r="5.5" fill="#fb7185" stroke="#0f172a" stroke-width="1.5"/>
+  <text x="558.0" y="377.1" text-anchor="start" fill="#f8fafc" font-size="11.5" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">register_spill_f32 (0.08 TFLOP/s)</text>
+  <circle cx="726.9" cy="254.3" r="10" fill="#f97316" opacity="0.20"/>
+  <circle cx="726.9" cy="254.3" r="5.5" fill="#f97316" stroke="#0f172a" stroke-width="1.5"/>
+  <text x="714.9" y="270.3" text-anchor="end" fill="#f8fafc" font-size="11.5" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">gemm_naive_f32 (0.68 TFLOP/s)</text>
+  <circle cx="726.9" cy="192.2" r="10" fill="#facc15" opacity="0.20"/>
+  <circle cx="726.9" cy="192.2" r="5.5" fill="#facc15" stroke="#0f172a" stroke-width="1.5"/>
+  <text x="714.9" y="184.2" text-anchor="end" fill="#f8fafc" font-size="11.5" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">gemm_tiled_f32 (2.09 TFLOP/s)</text>
+  <circle cx="832.9" cy="139.3" r="10" fill="#34d399" opacity="0.20"/>
+  <circle cx="832.9" cy="139.3" r="5.5" fill="#34d399" stroke="#0f172a" stroke-width="1.5"/>
+  <text x="820.9" y="131.3" text-anchor="end" fill="#f8fafc" font-size="11.5" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">gemm_simdgroup_f16 (5.46 TFLOP/s)</text>
+  <circle cx="757.9" cy="239.9" r="10" fill="#c084fc" opacity="0.20"/>
+  <circle cx="757.9" cy="239.9" r="5.5" fill="#c084fc" stroke="#0f172a" stroke-width="1.5"/>
+  <text x="769.9" y="243.9" text-anchor="start" fill="#f8fafc" font-size="11.5" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">flash_attn_fwd_f32 (0.88 TFLOP/s)</text>
+
+  <text x="482.0" y="524.0" text-anchor="middle" fill="#cbd5e1" font-size="13" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">Arithmetic Intensity (FLOP / Byte)</text>
+  <text x="26" y="273.0" text-anchor="middle" fill="#cbd5e1" font-size="13" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" transform="rotate(-90 26 273.0)">Achieved Performance (TFLOP/s)</text>
+  <text x="88.0" y="548.0" fill="#64748b" font-size="10.5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">Measured on Apple M1 Max (32 GPU cores, applegpu_g13s) using agxprof stage-boundary MTLCounterSampleBuffer timestamps</text>
+</svg>
